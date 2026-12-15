@@ -6,11 +6,31 @@
 - **Cách làm:** hoàn toàn trên giao diện đồ họa (Desktop, Services, Config), không dùng CLI.
 - **Thứ tự:** 8.1 server → 8.3 PC → 8.4 WLC → 8.5 client Wi-Fi.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **SRV-CORE** | Vùng **tím** (DATA CENTER), server **dưới cùng bên phải** | Click SRV-CORE → các tab **Desktop** (IP) và **Services** (DHCP, DNS, AAA, SYSLOG, NTP) |
+| ☐ | 2 | **SRV-LMS, SRV-QL, WEB-DMZ, PC-RESEARCH** | SRV-LMS, SRV-QL, PC-RESEARCH: vùng **tím**, hàng dưới DC-SW · WEB-DMZ: vùng **vàng** (DMZ), góc trên-trái | Click thiết bị → **Desktop → IP Configuration**; **Services → HTTP** để sửa trang |
+| ☐ | 3 | **PC người dùng và máy in trụ sở** | Vùng **xanh lá**: PC-STAFF-A1, PC-ADMIN, PRINTER-A2 **dưới ASW-A2**; PC-GV-B1 dưới ASW-B1; PC-LAB-1/2 dưới ASW-B7; PC-LIB dưới ASW-B10 | Click thiết bị → **Desktop → IP Configuration** |
+| ☐ | 4 | **WLC-HQ và hai AP** | WLC-HQ: vùng **xanh dương**, **bên trái CORE-HQ-01** · LAP-A2 (dưới ASW-A2) và LAP-B1 (dưới ASW-B1): vùng **xanh lá** | Click WLC-HQ → tab **Config** (đặt IP) → rồi vào giao diện web từ PC-ADMIN: trình duyệt `http://10.10.11.10` |
+| ☐ | 5 | **Client Wi-Fi** | LAPTOP-STAFF, LAPTOP-STU, PHONE-GUEST: vùng **xanh lá**, **hàng dưới cùng** | Laptop: click → **Desktop → PC Wireless**. Điện thoại: click → **Config → Wireless0** |
+
 ---
 
 ### 8.1 Máy chủ trụ sở
 
-#### SRV-CORE (10.10.100.11)
+#### Bước 1 – SRV-CORE
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **tím** (DATA CENTER), server **dưới cùng bên phải** |
+| **Loại thiết bị** | Server-PT |
+| **Cách mở** | Click SRV-CORE → các tab **Desktop** (IP) và **Services** (DHCP, DNS, AAA, SYSLOG, NTP) |
+| **Dây đang nối** | Fa0 → DC-SW Fa0/1 |
+| **Việc cần làm** | Đặt IP tĩnh; bật DHCP và tạo **8 pool** theo bảng; DNS 4 bản ghi; AAA (client WLC + 2 user); SYSLOG và NTP bật On. |
+| **Kiểm tra sau khi làm** | Từ PC-STAFF-A1: `ipconfig /renew` → nhận IP 10.10.20.x (cần file 03, 04 xong). |
 
 **Desktop → IP Configuration:** IP 10.10.100.11, Mask 255.255.255.0, Gateway 10.10.100.1, DNS 10.10.100.11.
 
@@ -42,7 +62,14 @@
 
 **Services → SYSLOG:** On. **Services → NTP:** On.
 
-#### SRV-LMS, SRV-QL, WEB-DMZ
+#### Bước 2 – SRV-LMS, SRV-QL, WEB-DMZ, PC-RESEARCH
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | SRV-LMS, SRV-QL, PC-RESEARCH: vùng **tím**, hàng dưới DC-SW · WEB-DMZ: vùng **vàng** (DMZ), góc trên-trái |
+| **Cách mở** | Click thiết bị → **Desktop → IP Configuration**; **Services → HTTP** để sửa trang |
+| **Việc cần làm** | Điền IP/Gateway/DNS và nội dung HTTP theo bảng dưới. |
+| **Kiểm tra sau khi làm** | Mỗi máy `ping` được gateway của nó (10.10.110.1, 10.10.200.1, 10.10.120.1) khi ASA đã cấu hình. |
 
 | Máy | IP / Mask | Gateway | DNS | HTTP (Services → HTTP → sửa index.html) |
 |---|---|---|---|---|
@@ -53,13 +80,28 @@
 
 Trên SRV-LMS, SRV-QL, WEB-DMZ: tắt DHCP, DNS và các dịch vụ không dùng; chỉ để HTTP/HTTPS.
 
-### 8.3 Máy người dùng trụ sở
+### Bước 3 – PC người dùng và máy in trụ sở
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh lá**: PC-STAFF-A1, PC-ADMIN, PRINTER-A2 **dưới ASW-A2**; PC-GV-B1 dưới ASW-B1; PC-LAB-1/2 dưới ASW-B7; PC-LIB dưới ASW-B10 |
+| **Cách mở** | Click thiết bị → **Desktop → IP Configuration** |
+| **Việc cần làm** | Máy dùng **DHCP**: chọn *DHCP*. Máy tĩnh (PC-ADMIN, PRINTER-A2): nhập theo danh sách. |
+| **Kiểm tra sau khi làm** | `ipconfig` đúng subnet, gateway là VIP `.1`. |
 
 - PC-STAFF-A1, PC-GV-B1, PC-LAB-1/2, PC-LIB: **IP Configuration → DHCP**.
 - PC-ADMIN: tĩnh 10.10.10.50/24, GW 10.10.10.1, DNS 10.10.100.11.
 - PRINTER-A2: tĩnh 10.10.20.5/24, GW 10.10.20.1.
 
-### 8.4 WLC-HQ (WLC-3504)
+### Bước 4 – WLC-HQ và hai AP
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | WLC-HQ: vùng **xanh dương**, **bên trái CORE-HQ-01** · LAP-A2 (dưới ASW-A2) và LAP-B1 (dưới ASW-B1): vùng **xanh lá** |
+| **Loại thiết bị** | WLC-3504 và 2 AP 3702i |
+| **Cách mở** | Click WLC-HQ → tab **Config** (đặt IP) → rồi vào giao diện web từ PC-ADMIN: trình duyệt `http://10.10.11.10` |
+| **Việc cần làm** | Đặt IP quản lý, tạo 3 dynamic interface, khai báo RADIUS, tạo 3 WLAN. |
+| **Kiểm tra sau khi làm** | WLC → **Wireless → All APs** thấy 2 AP (chờ 1–2 phút, bấm Fast Forward). |
 
 **Tab Config (trên thiết bị WLC):**
 1. *Management*: IP 10.10.11.10, Mask 255.255.255.0, Gateway 10.10.11.1. VLAN để **0** (untagged, khớp native VLAN 11 trên trunk).
@@ -87,7 +129,14 @@ Trên SRV-LMS, SRV-QL, WEB-DMZ: tắt DHCP, DNS và các dịch vụ không dùn
 
 **AP:** LAP-A2 (VLAN 11) tìm WLC bằng broadcast cùng subnet; LAP-B1 (VLAN 12) tìm WLC qua option 43 trong pool `VLAN12-AP-B`. Chờ khoảng 1–2 phút (bấm Fast Forward), kiểm tra **Wireless → All APs** thấy 2 AP.
 
-### 8.5 Client Wi-Fi
+### Bước 5 – Client Wi-Fi
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | LAPTOP-STAFF, LAPTOP-STU, PHONE-GUEST: vùng **xanh lá**, **hàng dưới cùng** |
+| **Cách mở** | Laptop: click → **Desktop → PC Wireless**. Điện thoại: click → **Config → Wireless0** |
+| **Việc cần làm** | Chọn SSID và nhập tài khoản/PSK theo bảng. Laptop cần đã thay card **WPC300N** (file 00). |
+| **Kiểm tra sau khi làm** | LAPTOP-STAFF nhận IP 10.10.56.x; LAPTOP-STU 10.10.64.x; PHONE-GUEST 172.16.0.x. |
 
 | Client | SSID | Cách cấu hình (Desktop → PC Wireless → Connect / Profiles) |
 |---|---|---|

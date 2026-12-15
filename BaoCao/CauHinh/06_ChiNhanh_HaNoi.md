@@ -6,15 +6,62 @@
 - **Thứ tự:** EDGE-HN (7.12) → CORE-HN-01 (7.13) → CORE-HN-02 (7.14) → switch truy cập (7.15) → server/PC/AP (8.6).
 - Phần license securityk9 (mục 7.4 ở file `04`) cũng phải làm cho EDGE-HN.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **EDGE-HN** | Vùng **hồng** (HANOI BRANCH), router **trên cùng** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 2 | **CORE-HN-01** | Vùng **hồng**, switch **trái** ở hàng thứ hai | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 3 | **CORE-HN-02** | Vùng **hồng**, switch **phải** ở hàng thứ hai | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 4 | **ASW-HN1** | Vùng **hồng**, hàng dưới, switch **ngoài cùng bên trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 5 | **ASW-HN2** | Vùng **hồng**, hàng dưới, switch **thứ hai từ trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 6 | **ASW-HN4** | Vùng **hồng**, hàng dưới, switch **thứ ba từ trái** (trên AP-HN) | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 7 | **SRV-SW-HN** | Vùng **hồng**, hàng dưới, switch **ngoài cùng bên phải** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 8 | **Server, AP và PC chi nhánh** | Vùng **hồng**, hàng dưới cùng: SRV-HN và EXAM-SRV (phải), PC-HN-STAFF (trái), PC-EXAM-1/2 (giữa-trái), AP-HN và LAPTOP-HN (giữa) | Server/PC: click → **Desktop / Services**. AP-HN: click → tab **Config → Port 1** |
+
 ---
 
-### 7.12 EDGE-HN (ISR 2911)
+### Bước 1 – EDGE-HN
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng** (HANOI BRANCH), router **trên cùng** |
+| **Loại thiết bị** | Router 2911 |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/0 ← ISP1 G0/1 · G0/1 ← ISP2 G0/1 · G0/2 → CORE-HN-01 G1/0/24 |
+| **Việc cần làm** | Bật license securityk9 (mục 7.4 ở file 04) trước, rồi IP, định tuyến, NAT, IP SLA, IPsec (đầu Hà Nội). |
+| **Kiểm tra sau khi dán** | `show ip interface brief` → G0/0, G0/1, G0/2 `up/up`. `ping 192.0.2.1` (ISP1) thành công. |
 
 ```
 enable
 configure terminal
 hostname EDGE-HN
-! + Khoi cau hinh chung 7.0 (logging/ntp tro 10.20.100.11)
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
 interface g0/0
  description ISP1 - 500 Mbps
  ip address 192.0.2.2 255.255.255.252
@@ -82,13 +129,46 @@ end
 write memory
 ```
 
-### 7.13 CORE-HN-01
+### Bước 2 – CORE-HN-01
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, switch **trái** ở hàng thứ hai |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/24 ← EDGE-HN G0/2 · G1/0/21–22 ⇄ CORE-HN-02 (Po1) · G1/0/1 → ASW-HN1 G0/1 · G1/0/2 → ASW-HN2 G0/1 · G1/0/3 → ASW-HN4 G0/1 · G1/0/4 → SRV-SW-HN G0/1 |
+| **Việc cần làm** | VLAN, SVI + HSRP (Active), Po1, trunk, OSPF, ACL phòng thi EXAM-IN, DHCP relay. |
+| **Kiểm tra sau khi dán** | `show etherchannel summary` → `Po1(SU)`. `show standby brief` → Active các VLAN. |
 
 ```
 enable
 configure terminal
 hostname CORE-HN-01
-! + Khoi cau hinh chung 7.0 (logging/ntp tro 10.20.100.11)
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 vlan 10
@@ -234,13 +314,46 @@ end
 write memory
 ```
 
-### 7.14 CORE-HN-02
+### Bước 3 – CORE-HN-02
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, switch **phải** ở hàng thứ hai |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/21–22 ⇄ CORE-HN-01 (Po1) · G1/0/1 → ASW-HN1 G0/2 · G1/0/2 → ASW-HN2 G0/2 · G1/0/3 → ASW-HN4 G0/2 · G1/0/4 → SRV-SW-HN G0/2 |
+| **Việc cần làm** | VLAN, SVI + HSRP (Standby), Po1, trunk, OSPF (nhận default route qua OSPF). |
+| **Kiểm tra sau khi dán** | `show ip ospf neighbor` → neighbor `FULL` với CORE-HN-01. |
 
 ```
 enable
 configure terminal
 hostname CORE-HN-02
-! + Khoi cau hinh chung 7.0 (logging/ntp tro 10.20.100.11)
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 vlan 10
@@ -359,17 +472,52 @@ write memory
 
 ### 7.15 Switch truy cập chi nhánh
 
-Mẫu chung (thay các giá trị theo bảng bên dưới):
+Mỗi switch dưới đây là **một khối lệnh đầy đủ**, dán nguyên, không cần sửa gì.
+
+#### Bước 4 – ASW-HN1
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, hàng dưới, switch **ngoài cùng bên trái** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 ← CORE-HN-01 G1/0/1 · G0/2 ← CORE-HN-02 G1/0/1 · Fa0/1 PC-HN-STAFF |
+| **Việc cần làm** | VLAN 10 + 20, trunk, gán Fa0/1 vào VLAN 20. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1 ở VLAN 20. |
 
 ```
 enable
 configure terminal
-hostname <TEN>
-! + Khoi cau hinh chung 7.0 (logging/ntp tro 10.20.100.11)
+hostname ASW-HN1
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
 vlan 10
  name MGMT-NET
-vlan <VLAN-DATA>
- name <TEN-VLAN>
+vlan 20
+ name STAFF
 vlan 998
  name NATIVE
 vlan 999
@@ -378,41 +526,212 @@ spanning-tree mode rapid-pvst
 interface range g0/1-2
  switchport mode trunk
  switchport trunk native vlan 998
- switchport trunk allowed vlan 10,<VLAN-DATA>
+ switchport trunk allowed vlan 10,20
  no shutdown
-interface range <CONG-NGUOI-DUNG>
+interface range fa0/1
  switchport mode access
- switchport access vlan <VLAN-DATA>
+ switchport access vlan 20
  switchport port-security
  switchport port-security violation restrict
  switchport port-security mac-address sticky
  spanning-tree portfast
  spanning-tree bpduguard enable
-interface range <CONG-CON-LAI>
+interface range fa0/2-24
  switchport mode access
  switchport access vlan 999
  shutdown
 interface vlan 10
- ip address <IP-SVI> 255.255.255.0
+ ip address 10.20.10.21 255.255.255.0
  no shutdown
 ip default-gateway 10.20.10.1
 end
 write memory
 ```
 
-| Switch | VLAN data | Cổng người dùng | Cổng còn lại | IP SVI |
-|---|---|---|---|---|
-| ASW-HN1 | 20 STAFF | fa0/1 | fa0/2-24 | 10.20.10.21 |
-| ASW-HN2 | 30 EXAM-F2 | fa0/1-2 | fa0/3-24 | 10.20.10.22 |
-| ASW-HN4 | 60 WIFI-STUDENT | fa0/1 (AP-HN: **bỏ** port-security, bpduguard) | fa0/2-24 | 10.20.10.23 |
+#### Bước 5 – ASW-HN2
 
-**SRV-SW-HN:**
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, hàng dưới, switch **thứ hai từ trái** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 ← CORE-HN-01 G1/0/2 · G0/2 ← CORE-HN-02 G1/0/2 · Fa0/1 PC-EXAM-1 · Fa0/2 PC-EXAM-2 |
+| **Việc cần làm** | VLAN 10 + 30, trunk, gán Fa0/1–2 vào VLAN 30. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1, Fa0/2 ở VLAN 30. |
+
+```
+enable
+configure terminal
+hostname ASW-HN2
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
+vlan 10
+ name MGMT-NET
+vlan 30
+ name EXAM-F2
+vlan 998
+ name NATIVE
+vlan 999
+ name BLACKHOLE
+spanning-tree mode rapid-pvst
+interface range g0/1-2
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 10,30
+ no shutdown
+interface range fa0/1-2
+ switchport mode access
+ switchport access vlan 30
+ switchport port-security
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+interface range fa0/3-24
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface vlan 10
+ ip address 10.20.10.22 255.255.255.0
+ no shutdown
+ip default-gateway 10.20.10.1
+end
+write memory
+```
+
+#### Bước 6 – ASW-HN4
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, hàng dưới, switch **thứ ba từ trái** (trên AP-HN) |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 ← CORE-HN-01 G1/0/3 · G0/2 ← CORE-HN-02 G1/0/3 · Fa0/1 AP-HN |
+| **Việc cần làm** | VLAN 10 + 60, trunk, Fa0/1 (AP) vào VLAN 60, **không** bật port-security/bpduguard trên cổng AP. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1 ở VLAN 60. |
+
+```
+enable
+configure terminal
+hostname ASW-HN4
+! --- Khoi cau hinh chung 7.0 (HN) ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
+vlan 10
+ name MGMT-NET
+vlan 60
+ name WIFI-STUDENT
+vlan 998
+ name NATIVE
+vlan 999
+ name BLACKHOLE
+spanning-tree mode rapid-pvst
+interface range g0/1-2
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 10,60
+ no shutdown
+interface range fa0/1
+ switchport mode access
+ switchport access vlan 60
+ spanning-tree portfast
+interface range fa0/2-24
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface vlan 10
+ ip address 10.20.10.23 255.255.255.0
+ no shutdown
+ip default-gateway 10.20.10.1
+end
+write memory
+```
+
+#### Bước 7 – SRV-SW-HN
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, hàng dưới, switch **ngoài cùng bên phải** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 ← CORE-HN-01 G1/0/4 · G0/2 ← CORE-HN-02 G1/0/4 · Fa0/1 SRV-HN · Fa0/2 EXAM-SRV |
+| **Việc cần làm** | VLAN 100 (SRV-HN) và 110 (EXAM-SRV), trunk, gán cổng. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1 ở VLAN 100, Fa0/2 ở VLAN 110. |
 
 ```
 enable
 configure terminal
 hostname SRV-SW-HN
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.20.100.11
+ntp server 10.20.100.11
+! --- het khoi chung ---
 vlan 10
 vlan 100
  name SRV-LOCAL
@@ -446,7 +765,14 @@ write memory
 
 ---
 
-### 8.6 Chi nhánh
+### Bước 8 – Server, AP và PC chi nhánh
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **hồng**, hàng dưới cùng: SRV-HN và EXAM-SRV (phải), PC-HN-STAFF (trái), PC-EXAM-1/2 (giữa-trái), AP-HN và LAPTOP-HN (giữa) |
+| **Cách mở** | Server/PC: click → **Desktop / Services**. AP-HN: click → tab **Config → Port 1** |
+| **Việc cần làm** | Làm lần lượt: SRV-HN → EXAM-SRV → AP-HN → LAPTOP-HN → PC dùng DHCP. |
+| **Kiểm tra sau khi làm** | PC-HN-STAFF nhận IP 10.20.20.x; PC-HN-STAFF `ping 10.10.110.31` thành công (có thể mất 1–2 gói đầu do IPsec). |
 
 **SRV-HN** (10.20.100.11/24, GW 10.20.100.1, DNS 10.20.100.11):
 - **DHCP pools:**

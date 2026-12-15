@@ -6,17 +6,62 @@
 - **Mục tiêu:** tạo VLAN, gán cổng, trunk lên core/dist, port-security, DHCP snooping.
 - Trunk chỉ lên được khi phía core/dist (file `03`) cấu hình xong; lúc này cổng uplink có thể còn đèn cam/đỏ.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **ASW-A2** | Vùng **xanh lá** (ACCESS A/B + WI-FI), switch **ngoài cùng bên trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 2 | **ASW-B1** | Vùng **xanh lá**, switch **thứ hai từ trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 3 | **ASW-B7** | Vùng **xanh lá**, switch **thứ ba từ trái** (giữa) | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 4 | **ASW-B10** | Vùng **xanh lá**, switch **ngoài cùng bên phải** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 5 | **DC-SW** | Vùng **tím** (DATA CENTER), switch **trên cùng** của vùng | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 6 | **DMZ-SW** | Vùng **vàng** (DMZ), switch **bên dưới** WEB-DMZ | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+
 ---
 
 ### 7.3 Switch truy cập trụ sở
 
-#### ASW-A2 (tòa A tầng 2)
+#### Bước 1 – ASW-A2
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh lá** (ACCESS A/B + WI-FI), switch **ngoài cùng bên trái** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 → CORE-HQ-01 G1/0/3 · G0/2 → CORE-HQ-02 G1/0/3 · Fa0/1 PC-STAFF-A1 · Fa0/2 PRINTER-A2 · Fa0/5 PC-ADMIN · Fa0/10 LAP-A2 |
+| **Việc cần làm** | Tạo VLAN, trunk lên 2 core, gán cổng người dùng/AP vào VLAN, port-security, DHCP snooping. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1, Fa0/2 ở VLAN 20; Fa0/5 ở VLAN 10; Fa0/10 ở VLAN 11; cổng thừa ở VLAN 999. Trunk (`show interfaces trunk`) chỉ lên sau khi làm file 03. |
 
 ```
 enable
 configure terminal
 hostname ASW-A2
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 vlan 10
  name MGMT-NET
 vlan 11
@@ -78,13 +123,46 @@ end
 write memory
 ```
 
-#### ASW-B1 (tòa B tầng 1 – phòng học)
+#### Bước 2 – ASW-B1
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh lá**, switch **thứ hai từ trái** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 → DIST-B-01 G1/0/3 · G0/2 → DIST-B-02 G1/0/3 · Fa0/1 PC-GV-B1 · Fa0/10 LAP-B1 |
+| **Việc cần làm** | Tạo VLAN, trunk lên 2 DIST, gán cổng. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1 ở VLAN 21; Fa0/10 ở VLAN 12. |
 
 ```
 enable
 configure terminal
 hostname ASW-B1
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 vlan 12
  name AP-MGMT-B
 vlan 13
@@ -137,13 +215,46 @@ end
 write memory
 ```
 
-#### ASW-B7 (tòa B tầng 7 – phòng thực hành)
+#### Bước 3 – ASW-B7
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh lá**, switch **thứ ba từ trái** (giữa) |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 → DIST-B-01 G1/0/4 · G0/2 → DIST-B-02 G1/0/4 · Fa0/1 PC-LAB-1 · Fa0/2 PC-LAB-2 |
+| **Việc cần làm** | Tạo VLAN, trunk lên 2 DIST, gán cổng. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1, Fa0/2 ở VLAN 31. |
 
 ```
 enable
 configure terminal
 hostname ASW-B7
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 vlan 13
  name MGMT-B
 vlan 31
@@ -188,13 +299,46 @@ end
 write memory
 ```
 
-#### ASW-B10 (tòa B tầng 10 – thư viện)
+#### Bước 4 – ASW-B10
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh lá**, switch **ngoài cùng bên phải** |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 → DIST-B-01 G1/0/5 · G0/2 → DIST-B-02 G1/0/5 · Fa0/1 PC-LIB |
+| **Việc cần làm** | Tạo VLAN, trunk lên 2 DIST, gán cổng. |
+| **Kiểm tra sau khi dán** | `show vlan brief` → Fa0/1 ở VLAN 40. |
 
 ```
 enable
 configure terminal
 hostname ASW-B10
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 vlan 13
  name MGMT-B
 vlan 40
@@ -238,13 +382,46 @@ end
 write memory
 ```
 
-#### DC-SW
+#### Bước 5 – DC-SW
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **tím** (DATA CENTER), switch **trên cùng** của vùng |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/1 → ASA G1/4 · G0/2 → ASA G1/5 · Fa0/24 → ASA G1/7 · Fa0/1 SRV-CORE · Fa0/11 SRV-LMS · Fa0/12 SRV-QL · Fa0/21 PC-RESEARCH |
+| **Việc cần làm** | Tạo VLAN theo từng máy chủ, gán cổng, đặt IP quản lý (SVI VLAN 100). |
+| **Kiểm tra sau khi dán** | `show vlan brief` → mỗi cổng máy chủ đúng VLAN theo khối lệnh. |
 
 ```
 enable
 configure terminal
 hostname DC-SW
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 vlan 100
  name SRV-CORE
 vlan 110
@@ -294,7 +471,49 @@ write memory
 
 > Lưu ý: SSH tới DC-SW từ PC-ADMIN phải đi qua ASA (inside → srv-core, được phép theo security level).
 
-**DMZ-SW:** chỉ cần `hostname DMZ-SW` và khối chung 7.0; mọi cổng để VLAN 1.
+#### Bước 6 – DMZ-SW
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **vàng** (DMZ), switch **bên dưới** WEB-DMZ |
+| **Loại thiết bị** | Switch 2960-24TT |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | Fa0/24 → ASA G1/6 · Fa0/1 WEB-DMZ |
+| **Việc cần làm** | Chỉ đặt tên và dán khối chung (mọi cổng để VLAN 1, không tạo VLAN). |
+| **Kiểm tra sau khi dán** | `show running-config | include hostname` → `hostname DMZ-SW`. |
+
+```
+enable
+configure terminal
+hostname DMZ-SW
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
+end
+write memory
+```
 
 ---
 

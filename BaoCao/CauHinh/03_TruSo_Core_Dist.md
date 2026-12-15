@@ -6,15 +6,58 @@
 - **Mục tiêu:** VLAN, trunk, EtherChannel Po1 giữa 2 core và giữa 2 dist; HSRP; OSPF; DHCP relay.
 - **Thứ tự trong file:** CORE-HQ-01 → CORE-HQ-02 → DIST-B-01 → DIST-B-02. Khi mới dán xong core, một số liên kết với ASA và dist chưa lên; sau khi làm đủ cả 4 thiết bị mới hội tụ.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **CORE-HQ-01** | Vùng **xanh dương** (CORE / DISTRIBUTION HQ), switch **trên cùng, bên trái**; WLC-HQ nằm ngay bên trái nó | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 2 | **CORE-HQ-02** | Vùng **xanh dương**, switch **trên cùng, bên phải** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 3 | **DIST-B-01** | Vùng **xanh dương**, switch **giữa-trái** (phía dưới hai CORE) | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 4 | **DIST-B-02** | Vùng **xanh dương**, switch **giữa-phải** (cạnh DIST-B-01) | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+
 ---
 
-### 7.5 CORE-HQ-01
+### Bước 1 – CORE-HQ-01
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh dương** (CORE / DISTRIBUTION HQ), switch **trên cùng, bên trái**; WLC-HQ nằm ngay bên trái nó |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/21–22 ⇄ CORE-HQ-02 (Po1) · G1/0/1 → DIST-B-01 · G1/0/2 → DIST-B-02 · G1/0/3 → ASW-A2 · G1/0/4 → WLC-HQ · G1/0/5 → GW-GUEST-HQ · G1/0/24 → ASA G1/2 |
+| **Việc cần làm** | VLAN, SVI + HSRP, Po1, trunk, liên kết L3 tới DIST, OSPF, DHCP relay, tracking default route. |
+| **Kiểm tra sau khi dán** | Chưa kiểm tra riêng được: cần làm xong cả 4 thiết bị trong file này. Tối thiểu: `show ip interface brief` không báo lỗi cú pháp, `show vlan brief` có VLAN 10, 11, 20, 50, 60, 998, 999. |
 
 ```
 enable
 configure terminal
 hostname CORE-HQ-01
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 !
@@ -166,7 +209,16 @@ end
 write memory
 ```
 
-### 7.6 CORE-HQ-02
+### Bước 2 – CORE-HQ-02
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh dương**, switch **trên cùng, bên phải** |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/21–22 ⇄ CORE-HQ-01 (Po1) · G1/0/1 → DIST-B-02 · G1/0/2 → DIST-B-01 · G1/0/3 → ASW-A2 · G1/0/24 → ASA G1/3 |
+| **Việc cần làm** | Giống CORE-HQ-01 nhưng IP/priority khác; có default route AD 250 qua inside2. |
+| **Kiểm tra sau khi dán** | `show etherchannel summary` → `Po1(SU)`, 2 cổng cờ `(P)`. |
 
 Giống CORE-HQ-01, chỉ khác các điểm sau (dán toàn bộ khối):
 
@@ -174,7 +226,31 @@ Giống CORE-HQ-01, chỉ khác các điểm sau (dán toàn bộ khối):
 enable
 configure terminal
 hostname CORE-HQ-02
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 vlan 10
@@ -296,13 +372,46 @@ write memory
 
 > **Vì sao dùng AD 250 và metric khác nhau?** ASA là tường lửa có trạng thái (stateful): nếu gói đi vào qua inside2 mà gói trả về đi ra inside1 thì ASA sẽ chặn. Vì vậy chỉ CORE-HQ-01 là đường chính ra ASA; CORE-HQ-02 chỉ quảng bá default route khi CORE-HQ-01 hoặc liên kết inside1 bị lỗi (lúc đó route OSPF từ CORE-01 biến mất, static AD 250 được dùng và được quảng bá).
 
-### 7.7 DIST-B-01
+### Bước 3 – DIST-B-01
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh dương**, switch **giữa-trái** (phía dưới hai CORE) |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/1 ← CORE-HQ-01 · G1/0/2 ← CORE-HQ-02 · G1/0/21–22 ⇄ DIST-B-02 (Po1) · G1/0/3 → ASW-B1 · G1/0/4 → ASW-B7 · G1/0/5 → ASW-B10 |
+| **Việc cần làm** | VLAN tòa B, SVI + HSRP, Po1, liên kết L3 lên 2 core, OSPF, DHCP relay. |
+| **Kiểm tra sau khi dán** | `show ip ospf neighbor` → có neighbor `FULL` (CORE-HQ-01, CORE-HQ-02). |
 
 ```
 enable
 configure terminal
 hostname DIST-B-01
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 vlan 12
@@ -428,13 +537,46 @@ end
 write memory
 ```
 
-### 7.8 DIST-B-02
+### Bước 4 – DIST-B-02
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh dương**, switch **giữa-phải** (cạnh DIST-B-01) |
+| **Loại thiết bị** | Switch L3 3650-24PS |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G1/0/1 ← CORE-HQ-02 · G1/0/2 ← CORE-HQ-01 · G1/0/21–22 ⇄ DIST-B-01 (Po1) · G1/0/3 → ASW-B1 · G1/0/4 → ASW-B7 · G1/0/5 → ASW-B10 |
+| **Việc cần làm** | Giống DIST-B-01 nhưng IP/priority khác. |
+| **Kiểm tra sau khi dán** | Sau khi xong cả 4 switch: `show standby brief` (CORE-01 Active VLAN 10, 20, 50; CORE-02 Active 11, 60; DIST-01 Active 13, 21, 31; DIST-02 Active 12, 40) và `show ip ospf neighbor` trên CORE-HQ-01 → 3 neighbor `FULL`. |
 
 ```
 enable
 configure terminal
 hostname DIST-B-02
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 ip routing
 spanning-tree mode rapid-pvst
 vlan 12

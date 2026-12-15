@@ -21,10 +21,37 @@
 ## Quy ước dùng
 
 - Mỗi thiết bị: mở thiết bị → tab **CLI** → bấm Enter → gõ `enable` → `configure terminal` → **dán nguyên khối lệnh**. Các dòng bắt đầu bằng `!` là chú thích, Packet Tracer bỏ qua.
-- Mọi switch/router (trừ ASA và ISP) phải dán thêm **khối cấu hình chung ở cuối file này (mục 7.0)** trước hoặc sau khối riêng của thiết bị.
+- Khối cấu hình chung (mục 7.0 ở cuối file này) **đã được chép sẵn vào từng khối lệnh** của mọi switch/router (trừ ASA và ISP), nên chỉ cần dán một lần.
 - Cuối mỗi thiết bị: `end` rồi `write memory`.
 - Sau mỗi file, bấm **Fast Forward Time** (⏩) vài lần để STP, HSRP, OSPF, DHCP hội tụ, rồi chạy phần **Kiểm tra nhanh**.
 - Packet Tracer đang tắt nhãn cổng trên sơ đồ: muốn bật lại, vào Options → Preferences → tick *Always Show Port Labels in Logical Workspace*.
+
+## Bản đồ vị trí thiết bị trên sơ đồ Packet Tracer
+
+Sơ đồ chia thành **7 vùng màu**. Muốn tìm thiết bị, nhìn vùng màu rồi vị trí trong vùng:
+
+| Vùng màu | Tên ghi chú trên sơ đồ | Thiết bị (vị trí trong vùng) |
+|---|---|---|
+| Xám, phía trên | INTERNET / ISP | ISP1 (trên-trái), INET-SW (trên-giữa), ISP2 (trên-phải), PC-REMOTE (dưới-giữa), WEB-PUBLIC (dưới-phải) |
+| Cam | EDGE / FIREWALL HQ | EDGE-HQ (trên), ASA-HQ (dưới) |
+| Vàng, trái | DMZ | WEB-DMZ (trên), DMZ-SW (dưới) |
+| Tím | DATA CENTER | DC-SW (trên); SRV-LMS, SRV-QL, PC-RESEARCH (hàng dưới); SRV-CORE (dưới-phải) |
+| Xanh dương | CORE / DISTRIBUTION HQ | CORE-HQ-01 (trên-trái), WLC-HQ (bên trái CORE-01), CORE-HQ-02 (trên-phải), DIST-B-01 và DIST-B-02 (giữa), GW-GUEST-HQ (dưới-trái) |
+| Xanh lá, dưới | ACCESS A/B + WI-FI | ASW-A2, ASW-B1, ASW-B7, ASW-B10 (từ trái sang phải); PC, máy in, LAP bên dưới từng switch; LAPTOP-STAFF, LAPTOP-STU, PHONE-GUEST ở hàng dưới cùng |
+| Hồng, phải | HANOI BRANCH | EDGE-HN (trên cùng); CORE-HN-01 (trái) và CORE-HN-02 (phải); hàng dưới: ASW-HN1, ASW-HN2, ASW-HN4, SRV-SW-HN; PC, server, AP, LAPTOP-HN bên dưới |
+
+## Cách mở CLI và cách dán lệnh
+
+1. **Double-click** vào thiết bị trên sơ đồ. Cửa sổ thiết bị hiện ra.
+2. Chọn tab **CLI**. Nhấn **Enter** để vào dòng lệnh. Nếu hỏi `Would you like to enter the initial configuration dialog?` gõ `no`.
+3. Gõ `enable`, rồi `configure terminal`.
+4. **Copy nguyên một khối lệnh** (từ dòng ```` ``` ```` mở đến dòng đóng) và **dán** vào cửa sổ CLI (Ctrl+V hoặc chuột phải → Paste).
+5. Khối dài (hơn khoảng 60 dòng) nên dán **từng đoạn** rồi kiểm tra không có dòng báo `% Invalid input`. Nếu có lỗi, sửa rồi dán lại đúng dòng đó.
+6. Câu `crypto key generate rsa ...` có thể hỏi số bit: nhập `1024`.
+7. Mỗi khối kết thúc bằng `end` và `write memory`.
+8. **Mỗi thiết bị đã có "phiếu" ngay dưới tiêu đề** ghi rõ: vị trí trên sơ đồ, cách mở, dây đang nối, việc cần làm và cách kiểm tra. Khối lệnh đã gồm cả khối cấu hình chung ở giữa (không cần dán thêm).
+
+Thiết bị dùng giao diện đồ họa (server, PC, WLC, AP): click thiết bị rồi chọn tab được ghi trong phiếu.
 
 ## Việc cần làm bằng tay trước khi cấu hình
 

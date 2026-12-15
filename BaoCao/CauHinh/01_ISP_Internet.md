@@ -5,9 +5,27 @@
 - **Cần có trước:** file `00`.
 - **Mục tiêu:** dựng mạng "Internet" giả lập, hai ISP thấy nhau qua dải 100.64.0.0/24.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **ISP1** | Vùng **xám** (INTERNET / ISP), router **góc trên bên trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 2 | **ISP2** | Vùng **xám**, router **góc trên bên phải** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 3 | **WEB-PUBLIC và PC-REMOTE** | Vùng **xám**: WEB-PUBLIC ở **dưới bên phải**, PC-REMOTE ở **dưới giữa** | Click thiết bị → tab **Desktop** → **IP Configuration** (chọn *Static*); WEB-PUBLIC thêm tab **Services** → HTTP và DNS |
+
 ---
 
-### 7.1 ISP1
+### Bước 1 – ISP1
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xám** (INTERNET / ISP), router **góc trên bên trái** |
+| **Loại thiết bị** | Router 2911 |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/0 → EDGE-HQ G0/0 · G0/1 → EDGE-HN G0/0 · G0/2 → INET-SW G0/1 |
+| **Việc cần làm** | Đặt tên, IP 3 cổng, bật cổng, route tĩnh sang dải của ISP2. Dán khối lệnh bên dưới (kết thúc bằng `write memory`). |
+| **Kiểm tra sau khi dán** | `show ip interface brief` → G0/2 `up/up` ngay (nối switch). G0/0 và G0/1 có thể còn `down` đến khi làm xong EDGE-HQ (file 04) và EDGE-HN (file 06) — đây là bình thường. |
 
 ```
 enable
@@ -32,7 +50,16 @@ end
 write memory
 ```
 
-### 7.2 ISP2
+### Bước 2 – ISP2
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xám**, router **góc trên bên phải** |
+| **Loại thiết bị** | Router 2911 |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/0 → EDGE-HQ G0/1 · G0/1 → EDGE-HN G0/1 · G0/2 → INET-SW G0/2 |
+| **Việc cần làm** | Đặt tên, IP 3 cổng, bật cổng, route tĩnh sang dải của ISP1. |
+| **Kiểm tra sau khi dán** | `show ip interface brief` → G0/2 `up/up`. Từ ISP1 gõ `ping 100.64.0.2` → thành công (cả hai ISP đã cấu hình). |
 
 ```
 enable
@@ -59,7 +86,16 @@ write memory
 
 INET-SW: để mặc định (tất cả cổng VLAN 1), không cần cấu hình.
 
-### 8.2 Internet giả lập
+### Bước 3 – WEB-PUBLIC và PC-REMOTE
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xám**: WEB-PUBLIC ở **dưới bên phải**, PC-REMOTE ở **dưới giữa** |
+| **Loại thiết bị** | WEB-PUBLIC: Server-PT · PC-REMOTE: PC-PT |
+| **Cách mở** | Click thiết bị → tab **Desktop** → **IP Configuration** (chọn *Static*); WEB-PUBLIC thêm tab **Services** → HTTP và DNS |
+| **Dây đang nối** | WEB-PUBLIC Fa0 → INET-SW Fa0/1 · PC-REMOTE Fa0 → INET-SW Fa0/2 |
+| **Việc cần làm** | Điền IP, Mask, Gateway, DNS theo bảng ngay bên dưới; bật HTTP (sửa index.html) và DNS trên WEB-PUBLIC. |
+| **Kiểm tra sau khi làm** | WEB-PUBLIC: Desktop → Command Prompt → `ping 100.64.0.1` và `ping 100.64.0.2` thành công. |
 
 | Máy | IP / Mask | Gateway | DNS | Ghi chú |
 |---|---|---|---|---|

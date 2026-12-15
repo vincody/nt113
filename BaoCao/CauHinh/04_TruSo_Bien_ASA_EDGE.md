@@ -7,9 +7,28 @@
 - **Lưu ý ASA:** cổng ASA mặc định `shutdown`; khối lệnh bên dưới đã có `no shutdown`.
 - EDGE-HQ chứa luôn NAT, IP SLA (failover ISP1/ISP2), IPsec site-to-site và Easy VPN. Phần phía Hà Nội của IPsec nằm ở file `06`.
 
+
+## Danh sách việc trong file này (đánh dấu khi xong)
+
+| ☐ | Bước | Thiết bị | Vị trí trên sơ đồ | Cách mở |
+|---|---|---|---|---|
+| ☐ | 1 | **Kích hoạt license securityk9 (EDGE-HQ và EDGE-HN)** | EDGE-HQ: vùng **cam**, router **phía trên** · EDGE-HN: vùng **hồng**, router **trên cùng** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` |
+| ☐ | 2 | **ASA-HQ** | Vùng **cam** (EDGE / FIREWALL HQ), thiết bị **bên dưới** EDGE-HQ | Double-click ASA → tab **CLI** → nhấn Enter → `enable` (mật khẩu để trống, nhấn Enter) → `configure terminal` |
+| ☐ | 3 | **EDGE-HQ** | Vùng **cam**, router **phía trên** (trên ASA) | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 4 | **GW-GUEST-HQ** | Vùng **xanh dương**, router **góc dưới bên trái** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| ☐ | 5 | **VPN client trên PC-REMOTE (tùy chọn)** | Vùng **xám**, PC-REMOTE ở **dưới giữa** | Click PC-REMOTE → tab **Desktop** → **VPN** |
+
 ---
 
-### 7.4 Kích hoạt license security trên ISR 2911 (EDGE-HQ, EDGE-HN)
+### Bước 1 – Kích hoạt license securityk9 (EDGE-HQ và EDGE-HN)
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | EDGE-HQ: vùng **cam**, router **phía trên** · EDGE-HN: vùng **hồng**, router **trên cùng** |
+| **Loại thiết bị** | Router 2911 (cả hai) |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` |
+| **Việc cần làm** | Làm cho **cả 2 router** (EDGE-HN làm lại bước này khi tới file 06). Sau khi bật license phải `write memory` rồi `reload`. |
+| **Kiểm tra sau khi dán** | Sau reload: `show version` → thấy `securityk9` ở trạng thái `Permanent`/`Evaluation` đã kích hoạt. |
 
 ```
 enable
@@ -22,9 +41,18 @@ reload
 ```
 
 Kiểm tra lại bằng `show version` (dòng *Technology Package License*: `securityk9 ... Permanent/EvalRightToUse`).
-### 7.9 ASA-HQ (ASA 5506-X)
+### Bước 2 – ASA-HQ
 
-**Bước 1 – Xóa cấu hình mặc định của PT.** ASA trong PT có sẵn DHCP và địa chỉ 192.168.1.1 trên G1/2. Xem bằng `show running-config`, rồi gỡ:
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **cam** (EDGE / FIREWALL HQ), thiết bị **bên dưới** EDGE-HQ |
+| **Loại thiết bị** | Firewall ASA 5506-X |
+| **Cách mở** | Double-click ASA → tab **CLI** → nhấn Enter → `enable` (mật khẩu để trống, nhấn Enter) → `configure terminal` |
+| **Dây đang nối** | G1/1 ← EDGE-HQ G0/2 · G1/2 → CORE-HQ-01 G1/0/24 · G1/3 → CORE-HQ-02 G1/0/24 · G1/4 → DC-SW G0/1 · G1/5 → DC-SW G0/2 · G1/6 → DMZ-SW Fa0/24 · G1/7 → DC-SW Fa0/24 |
+| **Việc cần làm** | Làm **đúng 2 phần** trong mục này: Phần A (xóa cấu hình mặc định), rồi Phần B (dán cấu hình chính). Cổng ASA mặc định `shutdown` — khối lệnh đã có `no shutdown`. |
+| **Kiểm tra sau khi dán** | `show nameif` → 7 vùng: outside, inside1, inside2, srv-core, srv-app, dmz, research với đúng security level. `show route` có default route. |
+
+**Phần A – Xóa cấu hình mặc định của PT.** ASA trong PT có sẵn DHCP và địa chỉ 192.168.1.1 trên G1/2. Xem bằng `show running-config`, rồi gỡ:
 
 ```
 enable
@@ -36,7 +64,7 @@ no dhcpd address 192.168.1.5-192.168.1.36 inside
 ! no object network <ten-object>
 ```
 
-**Bước 2 – Cấu hình chính:**
+**Phần B – Cấu hình chính:**
 
 ```
 hostname ASA-HQ
@@ -142,13 +170,46 @@ write memory
 | dmz (50) | ✔ | — | ✖ | ✖ | ✖ | ✖ |
 | outside (0) | — | Chỉ HTTP/HTTPS tới WEB | ✖ | Chỉ HN-Staff, VPN | Chỉ HN, VPN | ✖ |
 
-### 7.10 EDGE-HQ (ISR 2911)
+### Bước 3 – EDGE-HQ
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **cam**, router **phía trên** (trên ASA) |
+| **Loại thiết bị** | Router 2911 |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/0 ← ISP1 G0/0 · G0/1 ← ISP2 G0/0 · G0/2 → ASA G1/1 |
+| **Việc cần làm** | IP 3 cổng, định tuyến, NAT, IP SLA (failover ISP1 ↔ ISP2), IPsec site-to-site, Easy VPN. Cần đã bật license (bước trên). |
+| **Kiểm tra sau khi dán** | `show ip interface brief` → G0/0, G0/1, G0/2 `up/up`. `ping 100.64.0.100` thành công. `show track` → SLA đang `Up`. |
 
 ```
 enable
 configure terminal
 hostname EDGE-HQ
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 !
 interface g0/0
  description ISP1 - Leased line 2 Gbps
@@ -250,13 +311,46 @@ write memory
 
 > `aaa new-model` khiến console và VTY dùng `aaa authentication login default local`, nên tài khoản `admin` vẫn đăng nhập được.
 
-### 7.11 GW-GUEST-HQ (ISR 1941)
+### Bước 4 – GW-GUEST-HQ
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xanh dương**, router **góc dưới bên trái** |
+| **Loại thiết bị** | Router 1941 |
+| **Cách mở** | Double-click thiết bị → tab **CLI** → nhấn Enter → `enable` → `configure terminal` → dán khối lệnh |
+| **Dây đang nối** | G0/0 ← CORE-HQ-01 G1/0/5 (VLAN 90) · G0/1 → INET-SW Fa0/3 |
+| **Việc cần làm** | Gateway + DHCP cho mạng khách 172.16.0.0/22, NAT ra Internet riêng, không có đường về mạng nội bộ. |
+| **Kiểm tra sau khi dán** | `show ip interface brief` → G0/0 `up/up`, G0/1 `up/up`. `ping 100.64.0.100` thành công. |
 
 ```
 enable
 configure terminal
 hostname GW-GUEST-HQ
-! + Khoi cau hinh chung 7.0
+! --- Khoi cau hinh chung 7.0 ---
+no ip domain-lookup
+enable secret Yd@2026
+username admin privilege 15 secret Admin@2026
+ip domain-name yd.edu.vn
+service password-encryption
+banner motd # Thiet bi Truong Dai hoc Y - Chi nguoi duoc phep truy cap #
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.10.0 0.0.0.255
+ permit 10.10.13.0 0.0.0.255
+ permit 10.20.10.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exec-timeout 15 0
+line vty 0 15
+ login local
+ transport input ssh
+ access-class MGMT-ONLY in
+ exec-timeout 15 0
+logging host 10.10.100.11
+ntp server 10.10.100.11
+! --- het khoi chung ---
 interface g0/0
  description VLAN 90 Wi-Fi khach (tu CORE-HQ-01)
  ip address 172.16.0.1 255.255.252.0
@@ -292,7 +386,14 @@ write memory
 
 > Trong khối chung 7.0, MGMT-ONLY giới hạn SSH; GW-GUEST không có đường về VLAN 10, nên chỉ quản trị bằng console. Đây là chủ ý.
 
-### 8.7 VPN client trên PC-REMOTE (nếu làm phần 7.10 nâng cao)
+### Bước 5 – VPN client trên PC-REMOTE (tùy chọn)
+
+| | |
+|---|---|
+| **Vị trí trên sơ đồ** | Vùng **xám**, PC-REMOTE ở **dưới giữa** |
+| **Cách mở** | Click PC-REMOTE → tab **Desktop** → **VPN** |
+| **Việc cần làm** | Chỉ làm khi đã cấu hình xong Easy VPN trên EDGE-HQ. |
+| **Kiểm tra sau khi làm** | Bấm Connect → PC nhận IP 10.30.0.x. |
 
 Desktop → **VPN**:
 - GroupName `YD-VPN`, Group Key `YdVpn@2026`
