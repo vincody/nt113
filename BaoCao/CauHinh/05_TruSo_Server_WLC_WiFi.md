@@ -3,6 +3,7 @@
 
 - **Thiết bị:** SRV-CORE, SRV-LMS, SRV-QL, WEB-DMZ, PC-RESEARCH, các PC người dùng, WLC-HQ, LAP-A2, LAP-B1, LAPTOP-STAFF, LAPTOP-STU, PHONE-GUEST.
 - **Cần có trước:** file `03` và `04` (có đường ra ASA/EDGE và DHCP relay).
+- ⚠️ **LẮP CARD WI-FI TRƯỚC KHI LÀM BƯỚC 5:** LAPTOP-STAFF và LAPTOP-STU chưa có card Wi-Fi (xem khung cảnh báo ở Bước 5).
 - **Cách làm:** hoàn toàn trên giao diện đồ họa (Desktop, Services, Config), không dùng CLI.
 - **Thứ tự:** 8.1 server → 8.3 PC → 8.4 WLC → 8.5 client Wi-Fi.
 
@@ -130,6 +131,15 @@ Trên SRV-LMS, SRV-QL, WEB-DMZ: tắt DHCP, DNS và các dịch vụ không dùn
 **AP:** LAP-A2 (VLAN 11) tìm WLC bằng broadcast cùng subnet; LAP-B1 (VLAN 12) tìm WLC qua option 43 trong pool `VLAN12-AP-B`. Chờ khoảng 1–2 phút (bấm Fast Forward), kiểm tra **Wireless → All APs** thấy 2 AP.
 
 ### Bước 5 – Client Wi-Fi
+
+> ⚠️ **PHẢI LẮP CARD WI-FI CHO LAPTOP-STAFF VÀ LAPTOP-STU TRƯỚC (hiện chưa có):**
+> 1. Click laptop → tab **Physical**.
+> 2. Bấm nút nguồn trên hình laptop để **tắt máy**.
+> 3. Kéo card mạng có dây đang gắn (PT-LAPTOP-NM-1CFE) ra khỏi khe, thả vào danh sách module bên trái.
+> 4. Kéo module **PT-LAPTOP-NM-1W** (card **WPC300N**, Wi-Fi) từ danh sách vào đúng khe đó.
+> 5. Bấm nút nguồn để **bật lại máy**. Sau đó mới có tab **PC Wireless** trong Desktop.
+>
+> PHONE-GUEST là smartphone, đã có Wi-Fi sẵn, không cần lắp.
 
 | | |
 |---|---|

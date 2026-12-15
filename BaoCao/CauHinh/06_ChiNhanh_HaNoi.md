@@ -3,6 +3,7 @@
 
 - **Thiết bị:** EDGE-HN, CORE-HN-01, CORE-HN-02, ASW-HN1, ASW-HN2, ASW-HN4, SRV-SW-HN, SRV-HN, EXAM-SRV, AP-HN, PC-HN-STAFF, PC-EXAM-1/2, LAPTOP-HN.
 - **Cần có trước:** file `01` (ISP) và `04` (EDGE-HQ, đầu bên kia của IPsec).
+- ⚠️ **LAPTOP-HN chưa có card Wi-Fi:** phải lắp WPC300N trước khi làm bước cuối (xem khung cảnh báo ở Bước 8).
 - **Thứ tự:** EDGE-HN (7.12) → CORE-HN-01 (7.13) → CORE-HN-02 (7.14) → switch truy cập (7.15) → server/PC/AP (8.6).
 - Phần license securityk9 (mục 7.4 ở file `04`) cũng phải làm cho EDGE-HN.
 
@@ -766,6 +767,8 @@ write memory
 ---
 
 ### Bước 8 – Server, AP và PC chi nhánh
+
+> ⚠️ **PHẢI LẮP CARD WI-FI CHO LAPTOP-HN TRƯỚC (hiện chưa có):** click LAPTOP-HN → tab **Physical** → tắt máy → kéo card có dây ra → kéo **PT-LAPTOP-NM-1W** (WPC300N) vào cùng khe → bật máy lại. Sau đó mới có **Desktop → PC Wireless** để kết nối SSID `YD-Student-HN`.
 
 | | |
 |---|---|
