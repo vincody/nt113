@@ -22,7 +22,7 @@
 
 - Mỗi thiết bị: mở thiết bị → tab **CLI** → bấm Enter → gõ `enable` → `configure terminal` → **dán nguyên khối lệnh**. Các dòng bắt đầu bằng `!` là chú thích, Packet Tracer bỏ qua.
 - Khối cấu hình chung (mục 7.0 ở cuối file này) **đã được chép sẵn vào từng khối lệnh** của mọi switch/router (trừ ASA và ISP), nên chỉ cần dán một lần.
-- Cuối mỗi thiết bị: `end` rồi `write memory`.
+- Cuối mỗi thiết bị: `end` rồi `write memory` (hoặc `wr`). Các khối lệnh đã có sẵn dòng này, nhưng **nếu dán thêm/sửa lệnh sau đó thì phải tự gõ lại `write memory`**. Server, PC, WLC, AP (làm bằng giao diện) không có lệnh này, chỉ cần lưu file `.pkt` ở bước cuối.
 - Sau mỗi file, bấm **Fast Forward Time** (⏩) vài lần để STP, HSRP, OSPF, DHCP hội tụ, rồi chạy phần **Kiểm tra nhanh**.
 - Packet Tracer đang tắt nhãn cổng trên sơ đồ: muốn bật lại, vào Options → Preferences → tick *Always Show Port Labels in Logical Workspace*.
 

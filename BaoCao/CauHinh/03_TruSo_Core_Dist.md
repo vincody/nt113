@@ -3,6 +3,7 @@
 
 - **Thiết bị:** CORE-HQ-01, CORE-HQ-02, DIST-B-01, DIST-B-02.
 - **Cần có trước:** file `02`.
+- 💾 **Lưu cấu hình:** mỗi khối lệnh đã có `write memory` ở cuối. Nếu phải sửa hoặc dán thêm lệnh sau đó, **tự gõ lại `end` rồi `write memory` (hoặc `wr`)** trên thiết bị đó, nếu không cấu hình sẽ mất khi reload hoặc mở lại file.
 - **Mục tiêu:** VLAN, trunk, EtherChannel Po1 giữa 2 core và giữa 2 dist; HSRP; OSPF; DHCP relay.
 - **Thứ tự trong file:** CORE-HQ-01 → CORE-HQ-02 → DIST-B-01 → DIST-B-02. Khi mới dán xong core, một số liên kết với ASA và dist chưa lên; sau khi làm đủ cả 4 thiết bị mới hội tụ.
 

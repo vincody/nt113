@@ -3,6 +3,7 @@
 
 - **Thiết bị:** EDGE-HQ (ISR 2911), ASA-HQ (ASA 5506-X), GW-GUEST-HQ (ISR 1941).
 - **Cần có trước:** file `01` (ISP) và `03` (core/dist).
+- 💾 **Lưu cấu hình:** mỗi khối lệnh đã có `write memory` ở cuối. Nếu phải sửa hoặc dán thêm lệnh sau đó, **tự gõ lại `end` rồi `write memory` (hoặc `wr`)** trên thiết bị đó, nếu không cấu hình sẽ mất khi reload hoặc mở lại file.
 - **Thứ tự trong file:** 7.4 license → 7.9 ASA-HQ → 7.10 EDGE-HQ → 7.11 GW-GUEST-HQ.
 - **Lưu ý ASA:** cổng ASA mặc định `shutdown`; khối lệnh bên dưới đã có `no shutdown`.
 - EDGE-HQ chứa luôn NAT, IP SLA (failover ISP1/ISP2), IPsec site-to-site và Easy VPN. Phần phía Hà Nội của IPsec nằm ở file `06`.

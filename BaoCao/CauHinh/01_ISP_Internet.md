@@ -3,6 +3,7 @@
 
 - **Thiết bị:** ISP1, ISP2 (CLI); INET-SW (không cấu hình); WEB-PUBLIC, PC-REMOTE (giao diện đồ họa).
 - **Cần có trước:** file `00`.
+- 💾 **Lưu cấu hình:** mỗi khối lệnh đã có `write memory` ở cuối. Nếu phải sửa hoặc dán thêm lệnh sau đó, **tự gõ lại `end` rồi `write memory` (hoặc `wr`)** trên thiết bị đó, nếu không cấu hình sẽ mất khi reload hoặc mở lại file.
 - **Mục tiêu:** dựng mạng "Internet" giả lập, hai ISP thấy nhau qua dải 100.64.0.0/24.
 
 

@@ -3,7 +3,7 @@
 
 - **Cần có trước:** file `01` đến `06` hoàn thành. Trước khi kiểm thử, bấm **Fast Forward Time** 3–5 lần.
 - Mỗi kịch bản nên chụp màn hình (CLI + Command Prompt/Web Browser) để đưa vào báo cáo và video.
-- Cuối cùng: `write memory` trên mọi thiết bị rồi **File → Save** file `.pkt`.
+- Cuối cùng: gõ lại `write memory` (hoặc `wr`) trên **mọi** switch/router/ASA đã bị sửa trong lúc kiểm thử (ví dụ sau khi `shutdown`/`no shutdown` thử dự phòng), rồi **File → Save** (Ctrl+S) file `.pkt`.
 
 ---
 

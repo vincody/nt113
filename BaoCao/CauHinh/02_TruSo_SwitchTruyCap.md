@@ -3,6 +3,7 @@
 
 - **Thiết bị:** ASW-A2, ASW-B1, ASW-B7, ASW-B10, DC-SW, DMZ-SW (xem các tiêu đề con bên dưới).
 - **Cần có trước:** file `00` (mục 5 và khối chung 7.0).
+- 💾 **Lưu cấu hình:** mỗi khối lệnh đã có `write memory` ở cuối. Nếu phải sửa hoặc dán thêm lệnh sau đó, **tự gõ lại `end` rồi `write memory` (hoặc `wr`)** trên thiết bị đó, nếu không cấu hình sẽ mất khi reload hoặc mở lại file.
 - **Mục tiêu:** tạo VLAN, gán cổng, trunk lên core/dist, port-security, DHCP snooping.
 - Trunk chỉ lên được khi phía core/dist (file `03`) cấu hình xong; lúc này cổng uplink có thể còn đèn cam/đỏ.
 
